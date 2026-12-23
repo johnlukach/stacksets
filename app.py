@@ -119,8 +119,8 @@ StacksetsStack(
 )
 
 cdk.Tags.of(app).add('Alias','stacksets')
-cdk.Tags.of(app).add('Domain','lukach.io')
-cdk.Tags.of(app).add('GitHub','https://github.com/jblukach/stacksets')
+cdk.Tags.of(app).add('GitHub','https://github.com/johnlukach/stacksets')
 cdk.Tags.of(app).add('InspectorExclusion','LambdaStandardScanning')
+cdk.Tags.of(app).add('Org','lukach.io')
 
 app.synth()

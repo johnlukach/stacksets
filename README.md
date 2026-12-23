@@ -14,7 +14,7 @@ AWS CDK Python app that provides two organization-wide automations and a GitHub 
 | `StacksetsLayers` | us-east-2 | Publishes six package layers from the regional bucket |
 | `StacksetsInspector` | us-east-2 | Seven minimal Lambda functions, each using one package layer for Inspector scanning |
 | `StacksetsNotifications` | us-east-2 | Routes all Inspector finding events to an SNS topic |
-| `StacksetsStack` | us-east-2 | GitHub Actions OIDC provider and IAM role for CI/CD deployments |
+| `StacksetsStack` | us-east-2 | GitHub Actions CodeBuild runner, OIDC provider, and IAM role for CI/CD deployments |
 
 The app's tags are also applied to each CloudFormation stack, so CloudFormation can propagate them to supported resources, including CDK-generated custom-resource handlers. The inspector stack omits the `InspectorExclusion` stack tag so its seven Lambda functions can be scanned; its execution role retains the tag.
 
@@ -39,6 +39,8 @@ To add or remove packages, edit `packages/packages.py`.
 `StacksetsLayers` publishes the six non-`uv` layers from `packages-use2-lukach-io`; the `uv` layer remains in `StacksetsPackages`. Each inspector function is named for its package and attaches the corresponding layer. Layer and inspector function descriptions change daily, so a deployment on a later day publishes new versions from the current S3 objects and updates the functions; uploading an object alone does not update a layer. Ensure all seven package zips exist in the bucket before deploying.
 
 The GitHub Actions workflow deploys CDK changes on pushes to `main` and every Sunday at 11:00 UTC (`0 11 * * 0`).
+
+`StacksetsStack` uses the existing GitHub CodeConnections connection in us-east-2. Create and authorize a GitHub connection named `stacksets` for the repository in AWS CodeConnections before deploying this stack. The CodeBuild runner is named `stacksets` and listens for GitHub Actions `WORKFLOW_JOB_QUEUED` webhooks; the workflow already targets it using the `codebuild-stacksets-...` runner label. Its service role receives connection access in an inline policy so CodeBuild can validate the connection during project creation.
 
 ## Inspector Finding Notifications
 
@@ -95,11 +97,19 @@ cdk bootstrap --qualifier lukach --profile stack aws://ACCOUNT_ID/us-east-2
 cdk bootstrap --qualifier lukach --profile stack aws://ACCOUNT_ID/us-west-2
 ```
 
-3. Deploy all stacks.
+3. Deploy the runner stack with the ARN of the available GitHub connection, then deploy all stacks.
 
 ```bash
+cdk deploy StacksetsStack --profile stack \
+  --parameters "StacksetsStack:GitHubConnectionArn=$(aws codeconnections list-connections \
+    --profile stack \
+    --region us-east-2 \
+    --query "Connections[?ConnectionName=='stacksets' && ProviderType=='GitHub' && ConnectionStatus=='AVAILABLE'].ConnectionArn | [0]" \
+    --output text)"
 cdk deploy --profile stack --all
 ```
+
+The connection must be available and its GitHub App must have access to this repository and permission to manage webhooks. The stack parameter is retained for later updates.
 
 ## Common Commands
 
