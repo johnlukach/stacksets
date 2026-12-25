@@ -37,8 +37,8 @@ def handler(event, context):
         os.system('mkdir -p /tmp/'+package+'/python')
         install_target = '/tmp/'+package+'/python/'
 
-        if package == 'smartopen':
-            install_package = 'smart_open[s3]'
+        if package == 'dnspython':
+            install_package = 'dnspython[doh]'
         else:
             install_package = package
 

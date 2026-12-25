@@ -26,7 +26,7 @@ Both Lambdas run every **Sunday at 10:00 UTC**.
 
 The packages Lambda builds a Lambda layer zip for each of the following libraries using its current Python runtime (Python 3.13, ARM64) and uploads it to all three regional buckets:
 
-- `dnspython`
+- `dnspython` (installed with the `[doh]` extra)
 - `duckdb`
 - `fastmcp`
 - `mangum`
