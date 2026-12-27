@@ -19,6 +19,7 @@ def handler(event, context):
     packages.append('fastmcp')
     packages.append('mangum')
     packages.append('maxminddb')
+    packages.append('PyJWT')
     packages.append('uv')
     packages.append('whoisit')
 
@@ -39,6 +40,8 @@ def handler(event, context):
 
         if package == 'dnspython':
             install_package = 'dnspython[doh]'
+        elif package == 'PyJWT':
+            install_package = 'PyJWT[crypto]'
         else:
             install_package = package
 

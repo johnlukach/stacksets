@@ -21,7 +21,7 @@ class StacksetsLayers(Stack):
         )
 
         self.layers = {}
-        for package in ('dnspython', 'duckdb', 'fastmcp', 'mangum', 'maxminddb', 'whoisit'):
+        for package in ('dnspython', 'duckdb', 'fastmcp', 'mangum', 'maxminddb', 'PyJWT', 'whoisit'):
             self.layers[package] = _lambda.LayerVersion(
                 self, package,
                 layer_version_name = package,
