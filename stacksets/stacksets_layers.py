@@ -25,10 +25,10 @@ class StacksetsLayers(Stack):
             self.layers[package] = _lambda.LayerVersion(
                 self, package,
                 layer_version_name = package,
-                description = datetime.datetime.now().strftime('%Y-%m-%d')+' deployment',
+                description = datetime.datetime.now().strftime('%Y-%m-%d')+' Python 3.13 deployment',
                 code = _lambda.Code.from_bucket(
                     bucket = bucket,
-                    key = package+'.zip'
+                    key = 'python3.13/'+package+'.zip'
                 ),
                 compatible_architectures = [
                     _lambda.Architecture.ARM_64

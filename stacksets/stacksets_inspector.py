@@ -30,7 +30,7 @@ class StacksetsInspector(Stack):
             _lambda.Function(
                 self, package,
                 function_name = package,
-                description = datetime.datetime.now().strftime('%Y-%m-%d')+' deployment',
+                description = datetime.datetime.now().strftime('%Y-%m-%d')+' Python 3.13 deployment',
                 runtime = _lambda.Runtime.PYTHON_3_13,
                 architecture = _lambda.Architecture.ARM_64,
                 code = _lambda.Code.from_inline('def handler(event, context):\n    return None\n'),

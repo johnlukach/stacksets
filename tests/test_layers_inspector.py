@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).parents[1]
-PACKAGES = {'dnspython', 'duckdb', 'fastmcp', 'mangum', 'maxminddb', 'whoisit'}
+PACKAGES = {'dnspython', 'duckdb', 'fastmcp', 'mangum', 'maxminddb', 'PyJWT', 'whoisit'}
 
 
 class LayersInspectorTest(unittest.TestCase):
@@ -33,7 +33,7 @@ class LayersInspectorTest(unittest.TestCase):
             )
             cls.organization = json.loads((Path(output) / 'StacksetsOrganization.template.json').read_text())
 
-    def test_six_package_layers(self):
+    def test_package_layers(self):
         layers = {
             resource['Properties']['LayerName']: resource['Properties']
             for resource in self.layers['Resources'].values()
@@ -42,10 +42,27 @@ class LayersInspectorTest(unittest.TestCase):
         self.assertEqual(set(layers), PACKAGES)
         for name, layer in layers.items():
             self.assertEqual(layer['Content'], {
-                'S3Bucket': 'packages-use2-lukach-io', 'S3Key': name + '.zip'
+                'S3Bucket': 'packages-use2-lukach-io', 'S3Key': 'python3.13/' + name + '.zip'
             })
             self.assertEqual(layer['CompatibleArchitectures'], ['arm64'])
             self.assertEqual(layer['CompatibleRuntimes'], ['python3.13'])
+
+    def test_package_builder_uses_python315_uv_layer(self):
+        resources = self.packages['Resources']
+        function = next(resource for resource in resources.values()
+                        if resource['Type'] == 'AWS::Lambda::Function')
+        properties = function['Properties']
+        self.assertEqual(properties['Runtime'], 'python3.15')
+        self.assertEqual(properties['Architectures'], ['arm64'])
+        self.assertEqual(len(properties['Layers']), 1)
+        layer_id = properties['Layers'][0]['Ref']
+        layer = resources[layer_id]['Properties']
+        self.assertEqual(layer['LayerName'], 'uv-python315')
+        self.assertEqual(layer['Content'], {
+            'S3Bucket': 'packages-use2-lukach-io', 'S3Key': 'python3.15/uv.zip'
+        })
+        self.assertEqual(layer['CompatibleArchitectures'], ['arm64'])
+        self.assertEqual(layer['CompatibleRuntimes'], ['python3.15'])
 
     def test_inspector_functions_reference_each_layer_and_are_not_excluded(self):
         artifacts = self.manifest['artifacts']
@@ -57,7 +74,7 @@ class LayersInspectorTest(unittest.TestCase):
             logical_id: resource for logical_id, resource in self.inspector['Resources'].items()
             if resource['Type'] == 'AWS::Lambda::Function'
         }
-        self.assertEqual(len(functions), 7)
+        self.assertEqual(len(functions), len(PACKAGES) + 1)
         referenced = set()
         for logical_id, function in functions.items():
             props = function['Properties']
@@ -71,6 +88,7 @@ class LayersInspectorTest(unittest.TestCase):
             layer_id = source['Outputs'][reference['OutputName']]['Value']['Ref']
             layer = source['Resources'][layer_id]['Properties']
             name = layer['LayerName']
+            self.assertEqual(layer['Content']['S3Key'], 'python3.13/' + name + '.zip')
             self.assertTrue(logical_id.startswith(name))
             self.assertEqual(props['FunctionName'], name)
             self.assertEqual(reference['StackName'], 'StacksetsPackages' if name == 'uv' else 'StacksetsLayers')
@@ -88,7 +106,7 @@ class LayersInspectorTest(unittest.TestCase):
         for template in (self.packages, self.organization):
             function = next(resource for resource in template['Resources'].values()
                             if resource['Type'] == 'AWS::Lambda::Function')
-            self.assertEqual(function['Properties']['Runtime'], 'python3.13')
+            self.assertEqual(function['Properties']['Runtime'], 'python3.15')
             self.assertIn({'Key': 'InspectorExclusion', 'Value': 'LambdaStandardScanning'},
                           function['Properties']['Tags'])
 

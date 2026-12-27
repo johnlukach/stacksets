@@ -95,7 +95,7 @@ class StacksetsOrganization(Stack):
 
         compute = _lambda.Function(
             self, 'compute',
-            runtime = _lambda.Runtime.PYTHON_3_13,
+            runtime = _lambda.Runtime.PYTHON_3_15,
             architecture = _lambda.Architecture.ARM_64,
             code = _lambda.Code.from_asset('organization'),
             timeout = Duration.seconds(900),

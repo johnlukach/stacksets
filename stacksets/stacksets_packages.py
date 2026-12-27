@@ -46,10 +46,10 @@ class StacksetsPackages(Stack):
         uv = _lambda.LayerVersion(
             self, 'uv',
             layer_version_name = 'uv',
-            description = str(year)+'-'+str(month)+'-'+str(day)+' deployment',
+            description = str(year)+'-'+str(month)+'-'+str(day)+' Python 3.13 deployment',
             code = _lambda.Code.from_bucket(
                 bucket = use2bucket,
-                key = 'uv.zip'
+                key = 'python3.13/uv.zip'
             ),
             compatible_architectures = [
                 _lambda.Architecture.ARM_64
@@ -60,6 +60,23 @@ class StacksetsPackages(Stack):
             removal_policy = RemovalPolicy.DESTROY
         )
         self.uv = uv
+
+        uv315 = _lambda.LayerVersion(
+            self, 'uv315',
+            layer_version_name = 'uv-python315',
+            description = str(year)+'-'+str(month)+'-'+str(day)+' Python 3.15 deployment',
+            code = _lambda.Code.from_bucket(
+                bucket = use2bucket,
+                key = 'python3.15/uv.zip'
+            ),
+            compatible_architectures = [
+                _lambda.Architecture.ARM_64
+            ],
+            compatible_runtimes = [
+                _lambda.Runtime.PYTHON_3_15
+            ],
+            removal_policy = RemovalPolicy.DESTROY
+        )
 
     ### IAM ROLE ###
 
@@ -93,7 +110,7 @@ class StacksetsPackages(Stack):
 
         packages = _lambda.Function(
             self, 'packages',
-            runtime = _lambda.Runtime.PYTHON_3_13,
+            runtime = _lambda.Runtime.PYTHON_3_15,
             architecture = _lambda.Architecture.ARM_64,
             code = _lambda.Code.from_asset('packages'),
             handler = 'packages.handler',
@@ -107,7 +124,7 @@ class StacksetsPackages(Stack):
             memory_size = 2048,
             role = role,
             layers = [
-                uv
+                uv315
             ]
         )
 

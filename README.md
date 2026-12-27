@@ -11,12 +11,12 @@ AWS CDK Python app that provides two organization-wide automations and a GitHub 
 | `StackSetsBucketUsw2` | us-west-2 | S3 bucket `packages-usw2-lukach-io` readable by all org accounts |
 | `StacksetsOrganization` | us-east-2 | Lambda that generates a CloudFormation template with org/account SSM parameters and uploads it to `stacksets-deployment-lukach-io` |
 | `StacksetsPackages` | us-east-2 | Lambda that builds Python Lambda layers and uploads them to the three regional buckets |
-| `StacksetsLayers` | us-east-2 | Publishes six package layers from the regional bucket |
-| `StacksetsInspector` | us-east-2 | Seven minimal Lambda functions, each using one package layer for Inspector scanning |
+| `StacksetsLayers` | us-east-2 | Publishes seven package layers from the regional bucket |
+| `StacksetsInspector` | us-east-2 | Eight minimal Lambda functions, each using one package layer for Inspector scanning |
 | `StacksetsNotifications` | us-east-2 | Routes all Inspector finding events to an SNS topic |
 | `StacksetsStack` | us-east-2 | GitHub Actions CodeBuild runner, OIDC provider, and IAM role for CI/CD deployments |
 
-The app's tags are also applied to each CloudFormation stack, so CloudFormation can propagate them to supported resources, including CDK-generated custom-resource handlers. The inspector stack omits the `InspectorExclusion` stack tag so its seven Lambda functions can be scanned; its execution role retains the tag.
+The app's tags are also applied to each CloudFormation stack, so CloudFormation can propagate them to supported resources, including CDK-generated custom-resource handlers. The inspector stack omits the `InspectorExclusion` stack tag so its eight Lambda functions can be scanned; its execution role retains the tag.
 
 ## Lambda Schedules
 
@@ -24,19 +24,30 @@ Both Lambdas run every **Sunday at 10:00 UTC**.
 
 ## Published Packages
 
-The packages Lambda builds a Lambda layer zip for each of the following libraries using its current Python runtime (Python 3.13, ARM64) and uploads it to all three regional buckets:
+The packages Lambda runs on Python 3.15 ARM64 and uploads a Lambda layer zip for each of the following libraries to all three regional buckets:
 
 - `dnspython` (installed with the `[doh]` extra)
 - `duckdb`
 - `fastmcp`
 - `mangum`
 - `maxminddb`
+- `PyJWT` (installed with the `[crypto]` extra)
 - `uv`
 - `whoisit`
 
+Choose the S3 key matching the consuming Lambda's Python runtime; for example:
+
+| Runtime | S3 key |
+|---|---|
+| Python 3.13 ARM64 | `python3.13/duckdb.zip` |
+| Python 3.14 ARM64 | `python3.14/duckdb.zip` |
+| Python 3.15 ARM64 | `python3.15/duckdb.zip` |
+
+Python 3.13 keys previously at the bucket root have moved under `python3.13/`. Other accounts using the old keys must update their deployments. For each Python version, the builder downloads the matching interpreter and uses pip to resolve the newest releases permitted by package metadata and ARM64 wheel availability, including older releases when necessary. It then uses uv to install those exact versions. If no compatible release is available, the build fails and any previously uploaded object remains unchanged. This compatibility check is not a vulnerability assessment. The packages are not pinned between builds, so their versions can differ between runtimes and builds. The builder needs network access to download the interpreters as well as packages. Other accounts must create or update a layer from the appropriate regional bucket and key; uploading a ZIP does not update an existing layer.
+
 To add or remove packages, edit `packages/packages.py`.
 
-`StacksetsLayers` publishes the six non-`uv` layers from `packages-use2-lukach-io`; the `uv` layer remains in `StacksetsPackages`. Each inspector function is named for its package and attaches the corresponding layer. Layer and inspector function descriptions change daily, so a deployment on a later day publishes new versions from the current S3 objects and updates the functions; uploading an object alone does not update a layer. Ensure all seven package zips exist in the bucket before deploying.
+`StacksetsLayers` publishes the seven non-`uv` Python 3.13 layers from `packages-use2-lukach-io`. `StacksetsPackages` publishes separate Python 3.13 and 3.15 `uv` layers for Inspector and the packages Lambda, respectively. Each Python 3.13 inspector function is named for its package and attaches the corresponding layer. These functions do not scan the Python 3.14 or 3.15 archives. Layer and inspector function descriptions change daily, so a deployment on a later day publishes new versions from the current S3 objects and updates the functions; uploading an object alone does not update a layer. Ensure all eight `python3.13/` package zips and `python3.15/uv.zip` exist in the bucket before deploying.
 
 The GitHub Actions workflow deploys CDK changes on pushes to `main` and every Sunday at 11:00 UTC (`0 11 * * 0`).
 
@@ -149,8 +160,8 @@ stacksets/
 flowchart LR
   EV[Sunday 10:00 UTC]
 
-  EV --> LP[Packages Lambda\nPython 3.13 ARM64]
-  EV --> LO[Organization Lambda\nPython 3.13 ARM64]
+  EV --> LP[Packages Lambda\nPython 3.15 ARM64]
+  EV --> LO[Organization Lambda\nPython 3.15 ARM64]
 
   LP -->|layer zips| B1[packages-use1-lukach-io\nus-east-1]
   LP -->|layer zips| B2[packages-use2-lukach-io\nus-east-2]
